@@ -1,0 +1,9 @@
+[package]
+name = "mchose-eq"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+description = "Native Linux CLI/TUI for MCHOSE V9 Pro 2 headset-stored EQ presets"
+publish = false
+
+[dependencies]
