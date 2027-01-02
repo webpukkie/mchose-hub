@@ -60,6 +60,7 @@ Usage: mchose-eq [--device PATH] [--debug] <command> [arguments]
 Commands:
   list                         List matching hidraw interfaces
   status                       Show power and active preset
+  auto-off [minutes]           Show or set auto power-off (0 = never)
   presets                      List the three headset presets
   show <slot>                  Show all bands in a preset
   use <slot>                   Switch the active headset preset
@@ -104,6 +105,12 @@ fn parse_gains(value: &str) -> Result<Vec<i16>, String> {
             Ok((gain.clamp(-12.0, 12.0) * 10.0).round() as i16)
         })
         .collect()
+}
+
+fn parse_auto_off(value: &str) -> Result<u16, String> {
+    value
+        .parse::<u16>()
+        .map_err(|_| format!("invalid auto-off duration: {value}; expected 0-65535 minutes"))
 }
 
 fn open_device(override_path: Option<&str>, debug: bool) -> Result<(DeviceLock, Device), String> {
@@ -153,6 +160,14 @@ fn print_presets(list: &eq::PresetList) {
         println!("{} {}  {}", marker, preset.slot + 1, preset.name);
     }
     println!("* active preset");
+}
+
+fn print_auto_off(minutes: u16) {
+    if minutes == 0 {
+        println!("Auto power-off: never");
+    } else {
+        println!("Auto power-off: {minutes} minutes");
+    }
 }
 
 fn prompt(label: &str) -> Result<String, String> {
@@ -328,6 +343,19 @@ fn run() -> Result<(), String> {
                 println!("Active preset: {}  {}", active + 1, name);
             }
         }
+        "auto-off" => {
+            if args.len() > 2 {
+                return Err("usage: mchose-eq auto-off [minutes]".to_string());
+            }
+            let minutes = if args.len() == 1 {
+                eq::read_auto_off(&mut device)?
+            } else {
+                let minutes = parse_auto_off(&args[1])?;
+                eq::set_auto_off(&mut device, minutes)?;
+                minutes
+            };
+            print_auto_off(minutes);
+        }
         "presets" => {
             require_len(args, 1, "mchose-eq presets")?;
             print_presets(&eq::preset_list(&mut device)?);
@@ -401,5 +429,15 @@ mod tests {
         assert!(parse_gains("").is_err());
         assert!(parse_gains("1,nope").is_err());
         assert!(parse_gains("NaN").is_err());
+    }
+
+    #[test]
+    fn parses_auto_off_durations() {
+        assert_eq!(parse_auto_off("0"), Ok(0));
+        assert_eq!(parse_auto_off("30"), Ok(30));
+        assert_eq!(parse_auto_off("65535"), Ok(65535));
+        assert!(parse_auto_off("-1").is_err());
+        assert!(parse_auto_off("65536").is_err());
+        assert!(parse_auto_off("later").is_err());
     }
 }

@@ -7,6 +7,7 @@ A native Rust command-line/TUI tool for reading and changing equalizer presets s
 - Direct Linux `hidraw` access with no background service or audio-stack changes.
 - List, read, switch, rename, and edit the headset's three EQ presets.
 - Read band frequencies, gains, Q values, filter types, and enabled flags.
+- Read and set the auto-power-off delay, including `0` for never.
 - Interactive terminal menu when run without a command or with `tui`.
 - No Python, JavaScript, daemon, PipeWire equalizer, or dinit service.
 
@@ -35,6 +36,9 @@ Unplug and reconnect the receiver. This is only a device-permission rule; it doe
 ```sh
 mchose-eq list                         # Show matching hidraw interfaces
 mchose-eq status                       # Power state and active preset
+mchose-eq auto-off                     # Show the auto-power-off delay
+mchose-eq auto-off 0                   # Disable auto power-off
+mchose-eq auto-off 30                  # Power off after 30 idle minutes
 mchose-eq presets                      # List all three presets
 mchose-eq show 1                       # Show every band in preset 1
 mchose-eq use 2                        # Make preset 2 active
@@ -44,7 +48,7 @@ mchose-eq reset 2                      # Restore preset 2 factory values
 mchose-eq tui                          # Interactive terminal menu
 ```
 
-Slots are numbered 1 through 3. Gain lists must contain one value per band (normally 10), and values are clamped to -12 through +12 dB. Every write is read back to confirm it. Use `--device /dev/hidrawN` if more than one matching interface is present, and `--debug` to print raw HID packets.
+Slots are numbered 1 through 3. Gain lists must contain one value per band (normally 10), and values are clamped to -12 through +12 dB. `auto-off` accepts 0–65535 minutes; `0` disables automatic power-off. Every write is read back to confirm it. Use `--device /dev/hidrawN` if more than one matching interface is present, and `--debug` to print raw HID packets.
 
 ## Headset storage and phone use
 

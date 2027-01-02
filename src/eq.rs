@@ -13,6 +13,8 @@ const CMD_RESTORE: u8 = 0x19;
 const CMD_SET_GAINS: u8 = 0x12;
 const CMD_READ_ACTIVE: u8 = 0x0c;
 const CMD_READ_BATTERY: u8 = 0x0b;
+const CMD_READ_AUTO_OFF: u8 = 0x0e;
+const CMD_SET_AUTO_OFF: u8 = 0x1a;
 const GET_ENABLE: u8 = 250;
 const GET_TYPE: u8 = 251;
 const GET_Q: u8 = 252;
@@ -126,6 +128,27 @@ pub fn ensure_awake(device: &mut Device) -> Result<(), String> {
         Err("the headset is off; turn it on to change settings".to_string())
     } else {
         Ok(())
+    }
+}
+
+pub fn read_auto_off(device: &mut Device) -> Result<u16, String> {
+    let body = request(device, CMD_READ_AUTO_OFF, &[], &[])?;
+    if body.len() < 2 {
+        return Err("auto-off response is missing its duration".to_string());
+    }
+    Ok(u16::from_be_bytes([body[0], body[1]]))
+}
+
+pub fn set_auto_off(device: &mut Device, minutes: u16) -> Result<(), String> {
+    ensure_awake(device)?;
+    write_frame(device, CMD_SET_AUTO_OFF, &minutes.to_be_bytes())?;
+    let after = read_auto_off(device)?;
+    if after == minutes {
+        Ok(())
+    } else {
+        Err(format!(
+            "auto-off readback was {after} minutes, expected {minutes}"
+        ))
     }
 }
 
